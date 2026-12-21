@@ -1,0 +1,23 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/irontree-core",
+    "crates/irontree-app",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+authors = ["HAYKIR", "IronTree Contributors"]
+repository = "https://github.com/HAYKIR/irontree"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+panic = "abort"
+
+[profile.dev.package."*"]
+opt-level = 2

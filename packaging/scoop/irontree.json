@@ -1,0 +1,27 @@
+{
+    "version": "0.1.0",
+    "description": "Blazing-fast, 100% open-source disk space analyzer in pure Rust with raw NTFS $MFT streaming, Van Wijk 3D Cushion GPU Treemap, Smart Insights, BLAKE3 Duplicate Finder, and CLI.",
+    "homepage": "https://github.com/HAYKIR/irontree",
+    "license": "MIT",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/HAYKIR/irontree/releases/download/v0.1.0/irontree-windows-x86_64.zip",
+            "hash": "REPLACE_WITH_SHA256_AFTER_RELEASE"
+        }
+    },
+    "bin": "irontree.exe",
+    "shortcuts": [
+        [
+            "irontree.exe",
+            "IronTree"
+        ]
+    ],
+    "checkver": "github",
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/HAYKIR/irontree/releases/download/v$version/irontree-windows-x86_64.zip"
+            }
+        }
+    }
+}

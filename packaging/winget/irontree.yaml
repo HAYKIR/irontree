@@ -1,0 +1,33 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.singleton.1.6.0.schema.json
+PackageIdentifier: IronTree.IronTree
+PackageVersion: 0.1.0
+PackageLocale: en-US
+Publisher: HAYKIR
+PublisherUrl: https://github.com/HAYKIR/irontree
+PublisherSupportUrl: https://github.com/HAYKIR/irontree/issues
+PackageName: IronTree
+PackageUrl: https://github.com/HAYKIR/irontree
+License: MIT
+LicenseUrl: https://github.com/HAYKIR/irontree/blob/main/LICENSE
+ShortDescription: Blazing-fast open-source Rust disk space analyzer with NTFS $MFT streaming, 3D Cushion Treemap, BLAKE3 Duplicate Finder, and CLI.
+Moniker: irontree
+Tags:
+  - disk-space
+  - disk-analyzer
+  - ntfs
+  - mft
+  - treemap
+  - duplicate-finder
+  - rust
+  - cli
+Installers:
+  - Architecture: x64
+    InstallerType: zip
+    NestedInstallerType: portable
+    NestedInstallerFiles:
+      - RelativeFilePath: irontree.exe
+        PortableCommandAlias: irontree
+    InstallerUrl: https://github.com/HAYKIR/irontree/releases/download/v0.1.0/irontree-windows-x86_64.zip
+    InstallerSha256: REPLACE_WITH_SHA256_AFTER_RELEASE
+ManifestType: singleton
+ManifestVersion: 1.6.0

@@ -1,0 +1,38 @@
+[package]
+name = "irontree-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "IronTree - Blazing-fast open-source Rust disk space analyzer with native GPU GUI and CLI"
+
+[[bin]]
+name = "irontree"
+path = "src/main.rs"
+
+[dependencies]
+irontree-core = { path = "../irontree-core" }
+eframe = "0.38"
+egui = "0.38"
+rfd = "0.18"
+trash = "5.4"
+clap = { version = "4.6", features = ["derive"] }
+rayon = "1.12"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+png = "0.18"
+
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.101", features = [
+    "Win32_Foundation",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Console",
+    "Win32_System_Registry",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
