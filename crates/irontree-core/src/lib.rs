@@ -10,6 +10,7 @@ pub mod ntfs;
 pub mod search;
 pub mod tree_builder;
 
+#[cfg(windows)]
 use crate::drives::{ntfs_drive_letter_for_path, ntfs_drive_letter_if_root};
 use crate::model::{ScanProgress, ScanTree, normalize_scan_path};
 use std::path::{Path, PathBuf};
@@ -81,8 +82,6 @@ pub fn scan_path_with_options(
         }
     }
 
-    let _ = ntfs_drive_letter_for_path;
-    let _ = ntfs_drive_letter_if_root;
     fallback::scan_parallel(&normalized, None, progress)
 }
 

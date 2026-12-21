@@ -596,9 +596,9 @@ pub fn extract_extension(name: &str) -> Option<String> {
 
 /// Normalizes a scan path cleanly (e.g. `C:` -> `C:\`).
 pub fn normalize_scan_path(path: &Path) -> PathBuf {
-    let s = path.to_string_lossy();
     #[cfg(windows)]
     {
+        let s = path.to_string_lossy();
         let trimmed = s.trim();
         if trimmed.len() == 2 && trimmed.as_bytes()[1] == b':' {
             return PathBuf::from(format!("{}\\", trimmed));

@@ -382,6 +382,7 @@ mod unix_impl {
     use std::os::unix::ffi::OsStrExt;
     use std::path::{Path, PathBuf};
 
+    #[allow(clippy::unnecessary_cast)]
     pub fn statvfs_space(path: &Path) -> (u64, u64) {
         let Ok(cpath) = CString::new(path.as_os_str().as_bytes()) else {
             return (0, 0);
@@ -404,10 +405,10 @@ mod unix_impl {
 
     pub fn list_drives() -> Vec<DriveInfo> {
         let mut drives = Vec::new();
-        let mut seen_mounts = Vec::new();
 
         #[cfg(target_os = "linux")]
         if let Ok(contents) = std::fs::read_to_string("/proc/mounts") {
+            let mut seen_mounts = Vec::new();
             const SKIP_FS: &[&str] = &[
                 "proc",
                 "sysfs",
@@ -485,7 +486,6 @@ mod unix_impl {
                 used_bytes: total.saturating_sub(free),
                 supports_raw_mft: false,
             });
-            seen_mounts.push("/".to_string());
             if let Ok(entries) = std::fs::read_dir("/Volumes") {
                 for entry in entries.flatten() {
                     let p = entry.path();

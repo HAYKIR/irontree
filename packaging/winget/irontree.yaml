@@ -28,6 +28,6 @@ Installers:
       - RelativeFilePath: irontree.exe
         PortableCommandAlias: irontree
     InstallerUrl: https://github.com/HAYKIR/irontree/releases/download/v0.1.0/irontree-windows-x86_64.zip
-    InstallerSha256: REPLACE_WITH_SHA256_AFTER_RELEASE
+    InstallerSha256: DD638F1EEA4A3D8C3461DAA1A5AE378FD4F7B4BA13FE8B9304DEC1E32CC773DC
 ManifestType: singleton
 ManifestVersion: 1.6.0

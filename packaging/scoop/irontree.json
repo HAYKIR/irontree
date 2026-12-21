@@ -6,7 +6,7 @@
     "architecture": {
         "64bit": {
             "url": "https://github.com/HAYKIR/irontree/releases/download/v0.1.0/irontree-windows-x86_64.zip",
-            "hash": "REPLACE_WITH_SHA256_AFTER_RELEASE"
+            "hash": "dd638f1eea4a3d8c3461daa1a5ae378fd4f7b4ba13fe8b9304dec1e32cc773dc"
         }
     },
     "bin": "irontree.exe",
