@@ -7,6 +7,8 @@ Direct raw **NTFS `$MFT`** streaming + **Windows NT Kernel `NtQueryDirectoryFile
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Rust](https://img.shields.io/badge/Rust-Edition%202024-orange.svg)](https://www.rust-lang.org/)
 [![Changelog](https://img.shields.io/badge/changelog-v0.1.0-blue.svg)](CHANGELOG.md)
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-haykir-FFDD00?logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/haykir)
+![Discord](https://img.shields.io/badge/Discord-%40haykir-5865F2?logo=discord&logoColor=white)
 
 ![IronTree 2K Van Wijk 3D Cushion Treemap](docs/screenshots/treemap_2k_demo.png)
 *Native 2K (`2560×1440`) Van Wijk 3D Cushion Treemap rendered directly by IronTree (`--treemap-png` / GUI PNG export) on `C:\Windows\System32`.*
@@ -167,6 +169,16 @@ irontree/
 ├── CONTRIBUTING.md
 └── LICENSE                  # MIT
 ```
+
+---
+
+## Support & Community
+
+IronTree is 100% free and open-source (MIT). If it saved you gigabytes of disk space or helped your workflow, you can support development or reach out:
+
+- **Buy Me a Coffee:** [buymeacoffee.com/haykir](https://buymeacoffee.com/haykir)
+- **Discord:** `@haykir`
+- **Bug Reports & Feature Requests:** [GitHub Issues](https://github.com/HAYKIR/irontree/issues)
 
 ---
 

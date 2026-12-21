@@ -1904,8 +1904,13 @@ impl IronTreeApp {
 
             // Right-aligned compact utility controls
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                ui.button("?").on_hover_ui(|ui| {
-                    ui.strong(lang.t("Keyboard & Mouse Shortcuts", "Klavye ve Fare Kısayolları"));
+                let mut copied_discord = false;
+                ui.menu_button("?", |ui| {
+                    ui.set_min_width(290.0);
+                    ui.strong(lang.t(
+                        "Keyboard & Mouse Shortcuts",
+                        "Klavye ve Fare Kısayolları",
+                    ));
                     ui.separator();
                     ui.small(lang.t(
                         "↑ / ↓ / PgUp / PgDn : Navigate Tree rows",
@@ -1939,7 +1944,59 @@ impl IronTreeApp {
                         "F5                 : Rescan current target",
                         "F5                 : Yeniden tara",
                     ));
+                    ui.separator();
+                    ui.label(
+                        RichText::new(format!(
+                            "IronTree v{}  •  MIT Open Source",
+                            env!("CARGO_PKG_VERSION")
+                        ))
+                        .small()
+                        .strong()
+                        .color(p.text_primary),
+                    );
+                    if ui.button("GitHub  (HAYKIR/irontree)").clicked() {
+                        ctx.open_url(egui::OpenUrl::new_tab(
+                            "https://github.com/HAYKIR/irontree",
+                        ));
+                        ui.close();
+                    }
+                    if ui
+                        .button(
+                            RichText::new(lang.t(
+                                "Support IronTree  (Buy Me a Coffee)",
+                                "IronTree'ye Destek Ol  (Buy Me a Coffee)",
+                            ))
+                            .color(p.amber),
+                        )
+                        .clicked()
+                    {
+                        ctx.open_url(egui::OpenUrl::new_tab(
+                            "https://buymeacoffee.com/haykir",
+                        ));
+                        ui.close();
+                    }
+                    if ui
+                        .button(lang.t(
+                            "Discord: @haykir  (Copy)",
+                            "Discord: @haykir  (Kopyala)",
+                        ))
+                        .clicked()
+                    {
+                        ctx.copy_text("haykir".to_string());
+                        copied_discord = true;
+                        ui.close();
+                    }
                 });
+                if copied_discord {
+                    self.status_banner = Some((
+                        lang.t(
+                            "Copied Discord handle: haykir",
+                            "Discord kullanıcı adı kopyalandı: haykir",
+                        )
+                        .to_string(),
+                        false,
+                    ));
+                }
 
                 if ui
                     .button(RichText::new(lang.code()).strong())
@@ -3035,6 +3092,69 @@ impl IronTreeApp {
                         if let Some(rp) = picked_recent {
                             self.start_scan(rp, ctx.clone());
                         }
+
+                        ui.add_space(10.0);
+
+                        // 7. Subtle Community & Support Footer Strip (flush with content_w)
+                        ui.allocate_ui_with_layout(
+                            Vec2::new(content_w, 22.0),
+                            Layout::right_to_left(Align::Center),
+                            |ui| {
+                                ui.spacing_mut().item_spacing.x = 6.0;
+                                if ui
+                                    .small_button(
+                                        RichText::new(lang.t(
+                                            "Support (Buy Me a Coffee)",
+                                            "Destek Ol (Buy Me a Coffee)",
+                                        ))
+                                        .color(p.amber),
+                                    )
+                                    .on_hover_text("https://buymeacoffee.com/haykir")
+                                    .clicked()
+                                {
+                                    ctx.open_url(egui::OpenUrl::new_tab(
+                                        "https://buymeacoffee.com/haykir",
+                                    ));
+                                }
+                                if ui
+                                    .small_button("Discord: @haykir")
+                                    .on_hover_text(lang.t(
+                                        "Click to copy Discord username: haykir",
+                                        "Discord kullanıcı adını kopyalamak için tıklayın: haykir",
+                                    ))
+                                    .clicked()
+                                {
+                                    ctx.copy_text("haykir".to_string());
+                                    self.status_banner = Some((
+                                        lang.t(
+                                            "Copied Discord handle: haykir",
+                                            "Discord kullanıcı adı kopyalandı: haykir",
+                                        )
+                                        .to_string(),
+                                        false,
+                                    ));
+                                }
+                                if ui
+                                    .small_button("GitHub")
+                                    .on_hover_text("https://github.com/HAYKIR/irontree")
+                                    .clicked()
+                                {
+                                    ctx.open_url(egui::OpenUrl::new_tab(
+                                        "https://github.com/HAYKIR/irontree",
+                                    ));
+                                }
+                                ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
+                                    ui.label(
+                                        RichText::new(format!(
+                                            "IronTree v{}  •  MIT Open Source",
+                                            env!("CARGO_PKG_VERSION")
+                                        ))
+                                        .small()
+                                        .color(p.text_muted),
+                                    );
+                                });
+                            },
+                        );
                     });
                 });
                 ui.add_space(24.0);
