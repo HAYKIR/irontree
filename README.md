@@ -39,9 +39,9 @@ cargo build --release --bin irontree
 The binary is built at `target/release/irontree` (`target\release\irontree.exe` on Windows).
 
 ### Windows SmartScreen & Verification
-> **Note:** `v0.1.0` binaries are **not yet EV code-signed**, so Windows Defender SmartScreen may display an *"Unknown publisher"* warning on first launch. To verify any binary before running:
+> **Note:** Prebuilt Windows binaries are **not yet EV code-signed**, so Windows Defender SmartScreen may display an *"Unknown publisher"* warning on first launch. To verify any binary before running:
 > 1. Inspect the reproducible public GitHub Actions build logs at [Actions](https://github.com/HAYKIR/irontree/actions).
-> 2. Verify archive integrity against `SHA256SUMS.txt` (generated automatically for releases by [`.github/workflows/release.yml`](.github/workflows/release.yml); for `v0.1.0`, `irontree-windows-x86_64.zip` SHA-256 is `DD638F1EEA4A3D8C3461DAA1A5AE378FD4F7B4BA13FE8B9304DEC1E32CC773DC`).
+> 2. Verify archive integrity against `SHA256SUMS.txt` attached to each release by [`.github/workflows/release.yml`](.github/workflows/release.yml).
 > 3. Or compile locally from source with `cargo build --release --bin irontree`.
 
 ---

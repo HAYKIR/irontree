@@ -3,6 +3,17 @@
 All notable changes to **IronTree** are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [0.1.1] — Polish, Safety Audit & Release Automation
+
+### Fixed
+- **Windows `NtQueryDirectoryFile` buffer bounds & alignment hardening (`crates/irontree-core/src/fallback.rs`):** Clamped kernel buffer slices to `iosb.Information`, replaced direct struct pointer casts with safe `offset_of!` + little-endian reads (`u32::from_le_bytes` / `i64::from_le_bytes`), checked 2-byte alignment before UTF-16 slice decoding, and fixed a struct tail-padding edge case (`80 B` pre-`FileName` header vs `88 B` padded `size_of`) that could drop trailing 1–3 character entries (`bin`, `src`, `x64`, `en`). Added regression test `test_short_1_to_3_char_names_not_dropped_by_nt_dir_buffer`.
+- **Cross-platform Clippy cleanliness:** Resolved all Linux (`x86_64-unknown-linux-gnu`) and macOS (`aarch64-apple-darwin`) Clippy warnings (`-D warnings`) and scoped `crossbeam-channel` to `[target.'cfg(windows)'.dependencies]`.
+
+### Added
+- **Unified `SHA256SUMS.txt` Release Pipeline:** Split `.github/workflows/release.yml` into least-privilege build (`contents: read`) and publish (`contents: write`) jobs that generate and attach `SHA256SUMS.txt` for all release archives.
+- **Full `unsafe` Audit:** Added explicit `// SAFETY:` invariant comments to every `unsafe` block and `unsafe impl` across the workspace.
+- **Help / About Menu & Community Files:** Upgraded the top-bar `?` button into an interactive Help & About menu (shortcuts, version, GitHub, Discord `@haykir`, Buy Me a Coffee), added `.github/FUNDING.yml`, `SECURITY.md`, issue templates, verified hardware benchmark methodology, and an automated privacy-safe 3-pane GUI screenshot (`docs/screenshots/gui_3pane.png`).
+
 ## [0.1.0] — Initial Public Release
 
 ### Core Scanning & Storage Engine (`irontree-core`)
