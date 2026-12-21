@@ -82,6 +82,9 @@ pub fn scan_path_with_options(
         }
     }
 
+    #[cfg(not(windows))]
+    let _ = options;
+
     fallback::scan_parallel(&normalized, None, progress)
 }
 
