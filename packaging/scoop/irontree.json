@@ -1,12 +1,12 @@
 {
-    "version": "0.1.0",
+    "version": "0.1.1",
     "description": "Open-source disk space analyzer in pure Rust with raw NTFS $MFT streaming, Windows NT Kernel scanner, Van Wijk 3D Cushion GPU Treemap, BLAKE3 Duplicate Finder, and CLI.",
     "homepage": "https://github.com/HAYKIR/irontree",
     "license": "MIT",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/HAYKIR/irontree/releases/download/v0.1.0/irontree-windows-x86_64.zip",
-            "hash": "dd638f1eea4a3d8c3461daa1a5ae378fd4f7b4ba13fe8b9304dec1e32cc773dc"
+            "url": "https://github.com/HAYKIR/irontree/releases/download/v0.1.1/irontree-windows-x86_64.zip",
+            "hash": "16e760159407783552948b77cd1d3384a78c2c0ab3a550b1ee86fd565a882b3a"
         }
     },
     "bin": "irontree.exe",

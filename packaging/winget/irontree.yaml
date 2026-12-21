@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.singleton.1.6.0.schema.json
 PackageIdentifier: IronTree.IronTree
-PackageVersion: 0.1.0
+PackageVersion: 0.1.1
 PackageLocale: en-US
 Publisher: HAYKIR
 PublisherUrl: https://github.com/HAYKIR/irontree
@@ -27,7 +27,7 @@ Installers:
     NestedInstallerFiles:
       - RelativeFilePath: irontree.exe
         PortableCommandAlias: irontree
-    InstallerUrl: https://github.com/HAYKIR/irontree/releases/download/v0.1.0/irontree-windows-x86_64.zip
-    InstallerSha256: DD638F1EEA4A3D8C3461DAA1A5AE378FD4F7B4BA13FE8B9304DEC1E32CC773DC
+    InstallerUrl: https://github.com/HAYKIR/irontree/releases/download/v0.1.1/irontree-windows-x86_64.zip
+    InstallerSha256: 16E760159407783552948B77CD1D3384A78C2C0AB3A550B1EE86FD565A882B3A
 ManifestType: singleton
 ManifestVersion: 1.6.0
