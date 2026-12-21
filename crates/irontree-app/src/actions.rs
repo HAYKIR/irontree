@@ -54,6 +54,7 @@ pub fn open_item(path: &Path) -> Result<(), String> {
             .encode_wide()
             .chain(std::iter::once(0))
             .collect();
+        // SAFETY: `verb` and `file` are valid NUL-terminated UTF-16 buffers that outlive `ShellExecuteW`.
         let res = unsafe {
             ShellExecuteW(
                 std::ptr::null_mut(),
@@ -155,6 +156,7 @@ pub fn show_properties(path: &Path) -> Result<(), String> {
             .chain(std::iter::once(0))
             .collect();
 
+        // SAFETY: `SHELLEXECUTEINFOW` is a plain Win32 C struct; all-zero is valid before setting `cbSize`.
         let mut info: SHELLEXECUTEINFOW = unsafe { std::mem::zeroed() };
         info.cbSize = std::mem::size_of::<SHELLEXECUTEINFOW>() as u32;
         info.fMask = SEE_MASK_INVOKEIDLIST;
@@ -162,6 +164,7 @@ pub fn show_properties(path: &Path) -> Result<(), String> {
         info.lpFile = file.as_ptr();
         info.nShow = SW_SHOW;
 
+        // SAFETY: `info.cbSize` is initialized and `verb`/`file` remain alive for the entire call.
         let ok = unsafe { ShellExecuteExW(&mut info) };
         if ok != 0 {
             Ok(())
@@ -194,9 +197,11 @@ pub fn is_explorer_menu_installed() -> bool {
             .chain(std::iter::once(0))
             .collect();
         let mut hkey: HKEY = std::ptr::null_mut();
+        // SAFETY: `subkey` is NUL-terminated UTF-16 and `&mut hkey` is a valid out-pointer.
         let res =
             unsafe { RegOpenKeyExW(HKEY_CURRENT_USER, subkey.as_ptr(), 0, KEY_READ, &mut hkey) };
         if res == 0 {
+            // SAFETY: `RegOpenKeyExW` returned `ERROR_SUCCESS (0)`, so `hkey` is a valid open handle.
             unsafe { RegCloseKey(hkey) };
             true
         } else {
@@ -270,6 +275,7 @@ pub fn uninstall_explorer_menu() -> Result<(), String> {
                 .chain(std::iter::once(0))
                 .collect();
             // Ignore ERROR_FILE_NOT_FOUND (2) so partial cleanup still succeeds
+            // SAFETY: `wide` is a valid NUL-terminated UTF-16 subkey path under `HKEY_CURRENT_USER`.
             let rc = unsafe { RegDeleteTreeW(HKEY_CURRENT_USER, wide.as_ptr()) };
             if rc != 0 && rc != 2 {
                 return Err(format!(
@@ -309,6 +315,7 @@ fn reg_set_sz(subkey: &str, value_name: &str, data: &str) -> Result<(), String> 
         .collect();
 
     let mut hkey: HKEY = std::ptr::null_mut();
+    // SAFETY: `sub_w` is NUL-terminated UTF-16 and `&mut hkey` is a valid out-pointer.
     let rc = unsafe {
         RegCreateKeyExW(
             HKEY_CURRENT_USER,
@@ -335,6 +342,8 @@ fn reg_set_sz(subkey: &str, value_name: &str, data: &str) -> Result<(), String> 
         val_w.as_ptr()
     };
     let byte_len = (data_w.len() * std::mem::size_of::<u16>()) as u32;
+    // SAFETY: `hkey` is a valid writable registry key, `name_ptr` is null or NUL-terminated UTF-16,
+    // and `data_w` is NUL-terminated UTF-16 with exact byte length `byte_len`.
     let rc2 = unsafe {
         RegSetValueExW(
             hkey,
@@ -345,6 +354,7 @@ fn reg_set_sz(subkey: &str, value_name: &str, data: &str) -> Result<(), String> 
             byte_len,
         )
     };
+    // SAFETY: `hkey` was opened by `RegCreateKeyExW` above and is closed exactly once here.
     unsafe { RegCloseKey(hkey) };
     if rc2 != 0 {
         return Err(format!(

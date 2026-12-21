@@ -11,6 +11,8 @@ edition = "2024"
 license = "MIT"
 authors = ["HAYKIR", "IronTree Contributors"]
 repository = "https://github.com/HAYKIR/irontree"
+keywords = ["disk-usage", "ntfs", "mft", "treemap", "cli"]
+categories = ["command-line-utilities", "filesystem"]
 
 [profile.release]
 opt-level = 3

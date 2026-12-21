@@ -1,6 +1,6 @@
 {
     "version": "0.1.0",
-    "description": "Blazing-fast, 100% open-source disk space analyzer in pure Rust with raw NTFS $MFT streaming, Van Wijk 3D Cushion GPU Treemap, Smart Insights, BLAKE3 Duplicate Finder, and CLI.",
+    "description": "Open-source disk space analyzer in pure Rust with raw NTFS $MFT streaming, Windows NT Kernel scanner, Van Wijk 3D Cushion GPU Treemap, BLAKE3 Duplicate Finder, and CLI.",
     "homepage": "https://github.com/HAYKIR/irontree",
     "license": "MIT",
     "architecture": {

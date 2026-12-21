@@ -153,6 +153,8 @@ mod win_impl {
     }
 
     pub fn is_elevated() -> bool {
+        // SAFETY: `GetCurrentProcess` returns a valid pseudo-handle; `token` is closed before
+        // returning whenever `OpenProcessToken` succeeds, and `elevation`/`ret_len` are valid out-pointers.
         unsafe {
             let mut token: HANDLE = std::ptr::null_mut();
             if OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token) == 0 {
@@ -185,6 +187,8 @@ mod win_impl {
         };
         let params = to_wide(OsStr::new(&joined));
 
+        // SAFETY: `verb`, `file`, and `params` are valid NUL-terminated UTF-16 buffers that
+        // outlive the synchronous `ShellExecuteW` call; null HWND/directory are allowed by Win32.
         let res = unsafe {
             ShellExecuteW(
                 std::ptr::null_mut(),
@@ -211,6 +215,7 @@ mod win_impl {
         let mut free_avail = 0u64;
         let mut total = 0u64;
         let mut total_free = 0u64;
+        // SAFETY: `wide` is a valid NUL-terminated UTF-16 path and all three out-pointers are valid `u64`s.
         let ok = unsafe {
             GetDiskFreeSpaceExW(wide.as_ptr(), &mut free_avail, &mut total, &mut total_free)
         };
@@ -234,6 +239,7 @@ mod win_impl {
         let mut bytes_per_sector = 0u32;
         let mut free_clusters = 0u32;
         let mut total_clusters = 0u32;
+        // SAFETY: `wide` is a valid NUL-terminated UTF-16 root path and all four out-pointers are valid `u32`s.
         let ok = unsafe {
             GetDiskFreeSpaceW(
                 wide.as_ptr(),
@@ -263,12 +269,15 @@ mod win_impl {
         }
         let root = format!("{}:\\", letter.to_ascii_uppercase());
         let wide = to_wide(OsStr::new(&root));
+        // SAFETY: `wide` is a valid NUL-terminated UTF-16 drive root string (`X:\`).
         let dtype = unsafe { GetDriveTypeW(wide.as_ptr()) };
         if dtype == 4 {
             // Network share — no raw volume access
             return None;
         }
         let mut fs_buf = [0u16; 64];
+        // SAFETY: `wide` is NUL-terminated UTF-16, `fs_buf` has capacity `fs_buf.len()` UTF-16 code units,
+        // and optional out-pointers may be null per Win32 docs.
         let ok = unsafe {
             GetVolumeInformationW(
                 wide.as_ptr(),
@@ -304,6 +313,7 @@ mod win_impl {
 
     pub fn list_drives() -> Vec<DriveInfo> {
         let mut buf = [0u16; 512];
+        // SAFETY: `buf` has writable capacity for `buf.len()` UTF-16 code units.
         let len = unsafe { GetLogicalDriveStringsW(buf.len() as u32, buf.as_mut_ptr()) } as usize;
         if len == 0 || len > buf.len() {
             return Vec::new();
@@ -323,6 +333,7 @@ mod win_impl {
             let root_str = from_wide_z(slice);
             start = end + 1;
 
+            // SAFETY: `slice` ends at the NUL terminator inside `buf[start..=end]`.
             let dtype = unsafe { GetDriveTypeW(slice.as_ptr()) };
             let drive_type = match dtype {
                 2 => "Removable",
@@ -336,6 +347,8 @@ mod win_impl {
 
             let mut label_buf = [0u16; 128];
             let mut fs_buf = [0u16; 64];
+            // SAFETY: `slice` is NUL-terminated UTF-16; `label_buf` and `fs_buf` capacities match
+            // the lengths passed to `GetVolumeInformationW`.
             let vol_ok = unsafe {
                 GetVolumeInformationW(
                     slice.as_ptr(),
@@ -387,7 +400,9 @@ mod unix_impl {
         let Ok(cpath) = CString::new(path.as_os_str().as_bytes()) else {
             return (0, 0);
         };
+        // SAFETY: `libc::statvfs` is a plain C POD struct; all-zero is a valid initial state.
         let mut stat: libc::statvfs = unsafe { std::mem::zeroed() };
+        // SAFETY: `cpath` is a valid NUL-terminated C string and `&mut stat` is valid for writes.
         let rc = unsafe { libc::statvfs(cpath.as_ptr(), &mut stat) };
         if rc == 0 {
             let frsize = if stat.f_frsize > 0 {

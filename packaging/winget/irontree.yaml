@@ -9,7 +9,7 @@ PackageName: IronTree
 PackageUrl: https://github.com/HAYKIR/irontree
 License: MIT
 LicenseUrl: https://github.com/HAYKIR/irontree/blob/main/LICENSE
-ShortDescription: Blazing-fast open-source Rust disk space analyzer with NTFS $MFT streaming, 3D Cushion Treemap, BLAKE3 Duplicate Finder, and CLI.
+ShortDescription: Open-source Rust disk space analyzer with NTFS $MFT streaming, 3D Cushion Treemap, BLAKE3 Duplicate Finder, and CLI.
 Moniker: irontree
 Tags:
   - disk-space

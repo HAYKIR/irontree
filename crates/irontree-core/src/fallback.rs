@@ -345,6 +345,8 @@ mod win_walk {
         }
 
         let wide_dir = make_extended_path(dir_path);
+        // SAFETY: `wide_dir` is a valid NUL-terminated extended-length UTF-16 path that outlives
+        // `CreateFileW`; `FILE_FLAG_BACKUP_SEMANTICS` permits opening directories for enumeration.
         let handle = unsafe {
             CreateFileW(
                 wide_dir.as_ptr(),
@@ -385,6 +387,7 @@ mod win_walk {
                 if ctx.progress.is_cancelled() {
                     break;
                 }
+                // SAFETY: `IO_STATUS_BLOCK` is a plain C union/struct of integers; all-zero is valid.
                 let mut iosb: IO_STATUS_BLOCK = unsafe { std::mem::zeroed() };
                 let info_class = if use_file_id {
                     FileIdFullDirectoryInformation
@@ -392,6 +395,9 @@ mod win_walk {
                     FileFullDirectoryInformation
                 };
 
+                // SAFETY: `handle` is a valid open directory handle with `FILE_LIST_DIRECTORY | SYNCHRONIZE`,
+                // `buf` is an 8-byte-aligned owned buffer of `buf_byte_len` bytes, `&mut iosb` is valid
+                // for writes, and the call is synchronous (no APC / event handle).
                 let status = unsafe {
                     NtQueryDirectoryFile(
                         handle,
@@ -422,12 +428,33 @@ mod win_walk {
                 }
                 restart_scan = 0;
 
-                let raw_bytes = unsafe {
-                    std::slice::from_raw_parts(buf.as_ptr() as *const u8, buf_byte_len as usize)
+                // Clamp slice length to the byte count written by the kernel (`iosb.Information`),
+                // falling back to `buf_byte_len` only if a third-party driver leaves `Information == 0`.
+                let valid_bytes = if iosb.Information > 0 {
+                    iosb.Information.min(buf_byte_len as usize)
+                } else {
+                    buf_byte_len as usize
                 };
+                // SAFETY: `buf` is initialized (`vec![0u64; 8192]`) and uniquely borrowed here via
+                // `RefCell::borrow_mut`; `valid_bytes <= buf_byte_len`, so the byte slice is in-bounds
+                // and initialized for the duration of this loop iteration.
+                let raw_bytes =
+                    unsafe { std::slice::from_raw_parts(buf.as_ptr() as *const u8, valid_bytes) };
                 let mut offset = 0usize;
 
+                #[inline]
+                fn rd_u32(hdr: &[u8], off: usize) -> u32 {
+                    u32::from_le_bytes(hdr[off..off + 4].try_into().unwrap())
+                }
+                #[inline]
+                fn rd_i64(hdr: &[u8], off: usize) -> i64 {
+                    i64::from_le_bytes(hdr[off..off + 8].try_into().unwrap())
+                }
+
                 loop {
+                    // Use exact pre-`FileName` header length (80B / 68B) instead of `size_of` (88B / 72B),
+                    // because the final entry in `NtQueryDirectoryFile` with a <=3-char name (e.g. `bin`, `x64`)
+                    // ends strictly before struct tail-padding!
                     let (
                         next_off,
                         attrs,
@@ -439,59 +466,123 @@ mod win_walk {
                         name_off,
                         name_bytes,
                     ) = if use_file_id {
-                        if offset + std::mem::size_of::<FILE_ID_FULL_DIR_INFORMATION>()
-                            > raw_bytes.len()
-                        {
-                            break;
-                        }
-                        let info = unsafe {
-                            &*(raw_bytes.as_ptr().add(offset)
-                                as *const FILE_ID_FULL_DIR_INFORMATION)
-                        };
                         let name_field_off =
                             std::mem::offset_of!(FILE_ID_FULL_DIR_INFORMATION, FileName);
-                        (
-                            info.NextEntryOffset as usize,
-                            info.FileAttributes,
-                            info.LastWriteTime.max(0) as u64,
-                            info.EndOfFile.max(0) as u64,
-                            info.AllocationSize.max(0) as u64,
-                            info.EaSize,
-                            info.FileId as u64,
-                            offset + name_field_off,
-                            info.FileNameLength as usize,
-                        )
-                    } else {
-                        if offset + std::mem::size_of::<FILE_FULL_DIR_INFORMATION>()
-                            > raw_bytes.len()
-                        {
+                        let Some(end_hdr) = offset.checked_add(name_field_off) else {
+                            break;
+                        };
+                        if end_hdr > raw_bytes.len() {
                             break;
                         }
-                        let info = unsafe {
-                            &*(raw_bytes.as_ptr().add(offset) as *const FILE_FULL_DIR_INFORMATION)
-                        };
+                        let hdr = &raw_bytes[offset..end_hdr];
+                        (
+                            rd_u32(
+                                hdr,
+                                std::mem::offset_of!(FILE_ID_FULL_DIR_INFORMATION, NextEntryOffset),
+                            ) as usize,
+                            rd_u32(
+                                hdr,
+                                std::mem::offset_of!(FILE_ID_FULL_DIR_INFORMATION, FileAttributes),
+                            ),
+                            rd_i64(
+                                hdr,
+                                std::mem::offset_of!(FILE_ID_FULL_DIR_INFORMATION, LastWriteTime),
+                            )
+                            .max(0) as u64,
+                            rd_i64(
+                                hdr,
+                                std::mem::offset_of!(FILE_ID_FULL_DIR_INFORMATION, EndOfFile),
+                            )
+                            .max(0) as u64,
+                            rd_i64(
+                                hdr,
+                                std::mem::offset_of!(FILE_ID_FULL_DIR_INFORMATION, AllocationSize),
+                            )
+                            .max(0) as u64,
+                            rd_u32(
+                                hdr,
+                                std::mem::offset_of!(FILE_ID_FULL_DIR_INFORMATION, EaSize),
+                            ),
+                            rd_i64(
+                                hdr,
+                                std::mem::offset_of!(FILE_ID_FULL_DIR_INFORMATION, FileId),
+                            ) as u64,
+                            end_hdr,
+                            rd_u32(
+                                hdr,
+                                std::mem::offset_of!(FILE_ID_FULL_DIR_INFORMATION, FileNameLength),
+                            ) as usize,
+                        )
+                    } else {
                         let name_field_off =
                             std::mem::offset_of!(FILE_FULL_DIR_INFORMATION, FileName);
+                        let Some(end_hdr) = offset.checked_add(name_field_off) else {
+                            break;
+                        };
+                        if end_hdr > raw_bytes.len() {
+                            break;
+                        }
+                        let hdr = &raw_bytes[offset..end_hdr];
                         (
-                            info.NextEntryOffset as usize,
-                            info.FileAttributes,
-                            info.LastWriteTime.max(0) as u64,
-                            info.EndOfFile.max(0) as u64,
-                            info.AllocationSize.max(0) as u64,
-                            info.EaSize,
+                            rd_u32(
+                                hdr,
+                                std::mem::offset_of!(FILE_FULL_DIR_INFORMATION, NextEntryOffset),
+                            ) as usize,
+                            rd_u32(
+                                hdr,
+                                std::mem::offset_of!(FILE_FULL_DIR_INFORMATION, FileAttributes),
+                            ),
+                            rd_i64(
+                                hdr,
+                                std::mem::offset_of!(FILE_FULL_DIR_INFORMATION, LastWriteTime),
+                            )
+                            .max(0) as u64,
+                            rd_i64(
+                                hdr,
+                                std::mem::offset_of!(FILE_FULL_DIR_INFORMATION, EndOfFile),
+                            )
+                            .max(0) as u64,
+                            rd_i64(
+                                hdr,
+                                std::mem::offset_of!(FILE_FULL_DIR_INFORMATION, AllocationSize),
+                            )
+                            .max(0) as u64,
+                            rd_u32(hdr, std::mem::offset_of!(FILE_FULL_DIR_INFORMATION, EaSize)),
                             0u64,
-                            offset + name_field_off,
-                            info.FileNameLength as usize,
+                            end_hdr,
+                            rd_u32(
+                                hdr,
+                                std::mem::offset_of!(FILE_FULL_DIR_INFORMATION, FileNameLength),
+                            ) as usize,
                         )
                     };
 
-                    if name_off + name_bytes <= raw_bytes.len() && name_bytes >= 2 {
+                    if let Some(name_end) = name_off.checked_add(name_bytes)
+                        && name_end <= raw_bytes.len()
+                        && name_bytes >= 2
+                    {
                         let utf16_len = name_bytes / 2;
-                        let utf16_slice = unsafe {
-                            std::slice::from_raw_parts(
-                                raw_bytes.as_ptr().add(name_off) as *const u16,
-                                utf16_len,
-                            )
+                        let name_raw = &raw_bytes[name_off..name_off + utf16_len * 2];
+                        let mut unaligned_utf16_buf: Vec<u16> = Vec::new();
+                        let utf16_slice: &[u16] = if (name_raw.as_ptr() as usize).is_multiple_of(2)
+                        {
+                            // SAFETY: `name_raw` has length `utf16_len * 2` bytes of initialized memory
+                            // and its base pointer was just verified to be 2-byte aligned for `u16`.
+                            unsafe {
+                                std::slice::from_raw_parts(
+                                    name_raw.as_ptr() as *const u16,
+                                    utf16_len,
+                                )
+                            }
+                        } else {
+                            unaligned_utf16_buf.extend(
+                                name_raw
+                                    .as_chunks::<2>()
+                                    .0
+                                    .iter()
+                                    .map(|&c| u16::from_le_bytes(c)),
+                            );
+                            &unaligned_utf16_buf
                         };
                         let is_dot = (utf16_len == 1 && utf16_slice[0] == b'.' as u16)
                             || (utf16_len == 2
@@ -564,11 +655,15 @@ mod win_walk {
                     if next_off == 0 {
                         break;
                     }
-                    offset += next_off;
+                    let Some(next_offset) = offset.checked_add(next_off) else {
+                        break;
+                    };
+                    offset = next_offset;
                 }
             }
         });
 
+        // SAFETY: `handle` is a valid directory handle owned locally and closed exactly once here.
         unsafe { CloseHandle(handle) };
 
         ctx.progress

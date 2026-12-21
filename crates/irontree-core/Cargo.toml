@@ -5,7 +5,10 @@ edition.workspace = true
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
-description = "High-performance NTFS MFT and cross-platform parallel disk analyzer core"
+readme = "../../README.md"
+keywords.workspace = true
+categories.workspace = true
+description = "Core NTFS MFT, Windows NT Kernel, and cross-platform disk space analysis library"
 
 [dependencies]
 rayon = "1.12"

@@ -261,3 +261,35 @@ fn test_multi_path_scan_and_live_subtree_rescan() {
     let _ = fs::remove_dir_all(&dir_a);
     let _ = fs::remove_dir_all(&dir_b);
 }
+
+#[test]
+fn test_short_1_to_3_char_names_not_dropped_by_nt_dir_buffer() {
+    // Regression test: NtQueryDirectoryFile FILE_ID_FULL_DIR_INFORMATION ends at offset 80 + name_bytes,
+    // which is < size_of (88) for 1..=3 UTF-16 char filenames (e.g. `z`, `en`, `x64`, `bin`, `src`).
+    let root = make_temp_dir("short_names");
+    let z_dir = root.join("z");
+    fs::create_dir_all(&z_dir).unwrap();
+    fs::write(z_dir.join("a"), b"1").unwrap();
+    fs::write(root.join("zz"), b"22").unwrap();
+    fs::write(root.join("zzz"), b"333").unwrap();
+
+    let tree = scan_path_with_options(
+        &root,
+        &ScanOptions {
+            prefer_raw_mft: false,
+            mft_for_subdirs: false,
+        },
+        Arc::new(ScanProgress::new()),
+    )
+    .expect("short-name scan succeeded");
+
+    assert_eq!(
+        tree.stats.total_dirs, 1,
+        "short 1-char subdir `z` must be scanned"
+    );
+    assert_eq!(
+        tree.stats.total_files, 3,
+        "all 1/2/3-char files must be scanned"
+    );
+    let _ = fs::remove_dir_all(&root);
+}

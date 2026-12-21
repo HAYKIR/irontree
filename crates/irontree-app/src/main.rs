@@ -21,6 +21,10 @@ fn attach_parent_console_if_cli() {
     //   leave the inherited handle untouched so output is never lost!
     // - Otherwise, attach to the parent interactive console so `--scan` / `--help` prints cleanly.
     if std::env::args_os().len() > 1 {
+        // SAFETY: `GetStdHandle`, `GetFileType`, and `AttachConsole(ATTACH_PARENT_PROCESS)` are
+        // process-wide Win32 console APIs invoked once at startup on the main thread before spawning
+        // any threads; `GetFileType` is only called after verifying `stdout` is neither null nor
+        // `INVALID_HANDLE_VALUE`.
         unsafe {
             use windows_sys::Win32::Foundation::INVALID_HANDLE_VALUE;
             use windows_sys::Win32::Storage::FileSystem::{FILE_TYPE_UNKNOWN, GetFileType};

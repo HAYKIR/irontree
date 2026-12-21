@@ -59,6 +59,8 @@ impl VolumeHandle {
             .encode_wide()
             .chain(std::iter::once(0))
             .collect();
+        // SAFETY: `wide` is a valid NUL-terminated UTF-16 device path (`\\.\X:`) that outlives
+        // the `CreateFileW` call; null security attributes and template handle are permitted by Win32.
         let h = unsafe {
             CreateFileW(
                 wide.as_ptr(),
@@ -71,6 +73,7 @@ impl VolumeHandle {
             )
         };
         if h == INVALID_HANDLE_VALUE || h.is_null() {
+            // SAFETY: `GetLastError` reads the calling thread's last Win32 error code with no preconditions.
             let err = unsafe { GetLastError() };
             return Err(match err {
                 5 => "Administrator privileges are required to read raw NTFS MFT.".to_string(),
@@ -84,8 +87,11 @@ impl VolumeHandle {
     }
 
     fn query_ntfs_data(&self) -> Result<NtfsVolumeGeometry, String> {
+        // SAFETY: `NTFS_VOLUME_DATA_BUFFER` is a plain C POD struct of integers; all-zero is a valid bit pattern.
         let mut buf: NTFS_VOLUME_DATA_BUFFER = unsafe { std::mem::zeroed() };
         let mut returned = 0u32;
+        // SAFETY: `self.0` is an open volume handle, `buf` is valid for `size_of::<NTFS_VOLUME_DATA_BUFFER>()`
+        // bytes, `returned` is a valid mutable `u32`, and the operation is synchronous (`lpOverlapped = null`).
         let ok = unsafe {
             DeviceIoControl(
                 self.0,
@@ -99,6 +105,7 @@ impl VolumeHandle {
             )
         };
         if ok == 0 {
+            // SAFETY: `GetLastError` reads the calling thread's last Win32 error code.
             let err = unsafe { GetLastError() };
             return Err(format!(
                 "FSCTL_GET_NTFS_VOLUME_DATA failed (Win32 error {})",
@@ -121,9 +128,13 @@ impl VolumeHandle {
     }
 
     fn read_exact_at(&self, offset: u64, buf: &mut [u8]) -> Result<usize, String> {
+        let offset_i64 = i64::try_from(offset)
+            .map_err(|_| format!("Volume read offset {} exceeds i64::MAX", offset))?;
         let mut new_pos = 0i64;
-        let seek_ok = unsafe { SetFilePointerEx(self.0, offset as i64, &mut new_pos, FILE_BEGIN) };
+        // SAFETY: `self.0` is an open synchronous volume handle and `&mut new_pos` is valid for writes.
+        let seek_ok = unsafe { SetFilePointerEx(self.0, offset_i64, &mut new_pos, FILE_BEGIN) };
         if seek_ok == 0 {
+            // SAFETY: `GetLastError` reads the calling thread's last Win32 error code.
             let err = unsafe { GetLastError() };
             return Err(format!(
                 "SetFilePointerEx failed at {} (error {})",
@@ -134,6 +145,8 @@ impl VolumeHandle {
         while total_read < buf.len() {
             let mut chunk_read = 0u32;
             let remaining = (buf.len() - total_read).min(u32::MAX as usize) as u32;
+            // SAFETY: `buf[total_read..]` has at least `remaining` writable bytes, `chunk_read` is a
+            // valid out-pointer, and the handle is opened for synchronous I/O (`lpOverlapped = null`).
             let ok = unsafe {
                 ReadFile(
                     self.0,
@@ -144,6 +157,7 @@ impl VolumeHandle {
                 )
             };
             if ok == 0 {
+                // SAFETY: `GetLastError` reads the calling thread's last Win32 error code.
                 let err = unsafe { GetLastError() };
                 return Err(format!(
                     "ReadFile failed at {} (error {})",
@@ -163,12 +177,14 @@ impl VolumeHandle {
 impl Drop for VolumeHandle {
     fn drop(&mut self) {
         if self.0 != INVALID_HANDLE_VALUE && !self.0.is_null() {
+            // SAFETY: `VolumeHandle` exclusively owns `self.0`, and `drop` closes it exactly once.
             unsafe { CloseHandle(self.0) };
         }
     }
 }
 
-// Safety: Windows file handle is owned by reader thread exclusively when sent across thread boundary.
+// SAFETY: A Win32 kernel `HANDLE` is process-global and thread-safe to transfer ownership of;
+// `VolumeHandle` is NOT `Sync`, so only one thread accesses the handle at a time.
 unsafe impl Send for VolumeHandle {}
 
 #[derive(Copy, Clone, Debug)]
@@ -277,6 +293,8 @@ pub fn resolve_ntfs_mft_id(dir_path: &Path) -> Result<u64, String> {
         .encode_wide()
         .chain(std::iter::once(0))
         .collect();
+    // SAFETY: `wide` is a valid NUL-terminated UTF-16 path; `FILE_FLAG_BACKUP_SEMANTICS` allows opening
+    // directories with zero data access (`dwDesiredAccess = 0`) strictly to query metadata.
     let h = unsafe {
         CreateFileW(
             wide.as_ptr(),
@@ -289,6 +307,7 @@ pub fn resolve_ntfs_mft_id(dir_path: &Path) -> Result<u64, String> {
         )
     };
     if h == INVALID_HANDLE_VALUE || h.is_null() {
+        // SAFETY: `GetLastError` reads the calling thread's last Win32 error code.
         let err = unsafe { GetLastError() };
         return Err(format!(
             "Failed to resolve MFT ID for {} (Win32 error {})",
@@ -296,10 +315,14 @@ pub fn resolve_ntfs_mft_id(dir_path: &Path) -> Result<u64, String> {
             err
         ));
     }
+    // SAFETY: `BY_HANDLE_FILE_INFORMATION` is a plain C POD struct; all-zero is a valid representation.
     let mut info: BY_HANDLE_FILE_INFORMATION = unsafe { std::mem::zeroed() };
+    // SAFETY: `h` is a valid open handle returned by `CreateFileW` and `&mut info` is valid for writes.
     let ok = unsafe { GetFileInformationByHandle(h, &mut info) };
+    // SAFETY: `h` is owned locally and closed exactly once here before returning.
     unsafe { CloseHandle(h) };
     if ok == 0 {
+        // SAFETY: `GetLastError` reads the calling thread's last Win32 error code.
         let err = unsafe { GetLastError() };
         return Err(format!(
             "GetFileInformationByHandle failed for {} (error {})",

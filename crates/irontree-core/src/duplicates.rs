@@ -108,7 +108,10 @@ fn query_file_identity(file: &File) -> Option<FileIdentity> {
         use windows_sys::Win32::Storage::FileSystem::{
             BY_HANDLE_FILE_INFORMATION, GetFileInformationByHandle,
         };
+        // SAFETY: `BY_HANDLE_FILE_INFORMATION` is a plain C POD struct; all-zero is valid.
         let mut info: BY_HANDLE_FILE_INFORMATION = unsafe { std::mem::zeroed() };
+        // SAFETY: `file` is open for the duration of this call, so its raw handle is valid, and
+        // `&mut info` is valid for writes.
         let ok = unsafe { GetFileInformationByHandle(file.as_raw_handle() as _, &mut info) };
         if ok != 0 {
             let index = ((info.nFileIndexHigh as u64) << 32) | (info.nFileIndexLow as u64);

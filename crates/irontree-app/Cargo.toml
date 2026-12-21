@@ -5,7 +5,10 @@ edition.workspace = true
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
-description = "IronTree - Blazing-fast open-source Rust disk space analyzer with native GPU GUI and CLI"
+readme = "../../README.md"
+keywords.workspace = true
+categories.workspace = true
+description = "Open-source Rust disk space analyzer with raw NTFS $MFT streaming, GPU 3D Cushion Treemap, and CLI"
 
 [[bin]]
 name = "irontree"

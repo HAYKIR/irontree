@@ -15,7 +15,7 @@ use std::sync::Arc;
 #[command(
     name = "irontree",
     version,
-    about = "IronTree — Blazing-fast open-source NTFS MFT & cross-platform disk space analyzer"
+    about = "IronTree — Open-source NTFS MFT, Windows NT Kernel, and cross-platform disk space analyzer"
 )]
 pub struct CliArgs {
     /// Optional path to scan on startup (opens GUI unless --cli / export flags are provided)
